@@ -1,0 +1,4 @@
+﻿id,agent_id,agent_name,criticality,notes,createdAt,updatedAt
+1,000,sec,high,wazuh manager(Ubuntu based system),2026-07-05T12:12:12.455Z,2026-07-05T12:16:09.131Z
+2,002,DESKTOP-MK7I4VP,high,windows based system,2026-07-05T12:12:52.167Z,2026-07-05T12:15:50.241Z
+3,003,linux-sys,medium,linux based system,2026-07-05T12:15:10.337Z,2026-07-05T12:15:43.757Z

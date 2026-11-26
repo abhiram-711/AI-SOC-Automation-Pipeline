@@ -1,0 +1,1478 @@
+{
+  "name": "EDR_detection_AI",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wazuh-alert",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1184,
+        16
+      ],
+      "id": "48f6f6cc-5f09-4170-a589-1e55b0a6ce65",
+      "name": "Wazuh Alert Webhook",
+      "webhookId": "f97cd0e4-1a18-4534-b3c5-141711a8043a"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"timestamp\": \"{{ $json.body.timestamp }}\",\n  \"rule_id\": \"{{ $json.body.rule.id }}\",\n  \"rule_level\": \"{{ $json.body.rule.level }}\",\n  \"rule_description\": \"{{ $json.body.rule.description }}\",\n  \"agent_id\": \"{{ $json.body.agent.id }}\",\n  \"agent_name\": \"{{ $json.body.agent.name }}\",\n  \"location\": \"{{ $json.body.location }}\",\n  \"full_log\": \"{{ $json.body.full_log }}\",\n  \"decoder_name\": \"{{ $json.body.decoder.name }}\",\n  \"mitre_id\": \"{{ $json.body.rule.mitre?.id?.join(', ') || 'N/A' }}\",\n  \"mitre_tactic\": \"{{ $json.body.rule.mitre?.tactic?.join(', ') || 'N/A' }}\",\n  \"mitre_technique\": \"{{ $json.body.rule.mitre?.technique?.join(', ') || 'N/A' }}\",\n  \"src_user\": \"{{ $json.body.data?.srcuser || 'N/A' }}\",\n  \"dst_user\": \"{{ $json.body.data?.dstuser || 'N/A' }}\",\n  \"src_ip\": \"{{ $json.body.data?.srcip || 'N/A' }}\",\n  \"dst_ip\": \"{{ $json.body.data?.dstip || 'N/A' }}\",\n  \"src_port\": \"{{ $json.body.data?.srcport || 'N/A' }}\",\n  \"dst_port\": \"{{ $json.body.data?.dstport || 'N/A' }}\",\n  \"command\": \"{{ $json.body.data?.command || 'N/A' }}\",\n  \"pwd\": \"{{ $json.body.data?.pwd || 'N/A' }}\",\n  \"tty\": \"{{ $json.body.data?.tty || 'N/A' }}\",\n\"file_path\": \"{{ $json.body.data?.path || 'N/A' }}\",\n  \"sha256_after\": \"{{ $json.body.data?.sha256_after || 'N/A' }}\",\n  \"md5_after\": \"{{ $json.body.data?.md5_after || 'N/A' }}\",\n\"win_event_id\": \"{{ $json.body.data?.win?.system?.eventID || 'N/A' }}\",\n\"win_provider\": \"{{ $json.body.data?.win?.system?.providerName || 'N/A' }}\",\n\"win_computer\": \"{{ $json.body.data?.win?.system?.computer || 'N/A' }}\",\n\"win_process_id\": \"{{ $json.body.data?.win?.eventdata?.processId || 'N/A' }}\",\n\"win_image\": \"{{ $json.body.data?.win?.eventdata?.image || 'N/A' }}\",\n\"win_target_filename\": \"{{ $json.body.data?.win?.eventdata?.targetFilename || 'N/A' }}\",\n\"win_user\": \"{{ $json.body.data?.win?.eventdata?.user || 'N/A' }}\",\n\"win_rule_name\": \"{{ $json.body.data?.win?.eventdata?.ruleName || 'N/A' }}\",\n\"win_parent_image\": \"{{ $json.body.data?.win?.eventdata?.parentImage || 'N/A' }}\",\n\"win_command_line\": \"{{ $json.body.data?.win?.eventdata?.commandLine || 'N/A' }}\",\n\"agent_ip\": \"{{ $json.body.agent?.ip || 'N/A' }}\"\n\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -928,
+        32
+      ],
+      "id": "90944c4a-0b5b-4f91-84f8-5f2f9468d842",
+      "name": "Normalize Alert Fields"
+    },
+    {
+      "parameters": {
+        "value": "={{ $json.fingerprint }}",
+        "dataPropertyName": "hash_of_fingerprint"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        -544,
+        80
+      ],
+      "id": "df4ec511-3d2b-4c63-bfbb-a2a50d788da5",
+      "name": "Hash Fingerprint (SHA256)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const fingerprint = [\n  $input.first().json.rule_id|| \"\",\n  $input.first().json.agent_id || \"\",\n  $input.first().json.decoder_name || \"\",\n  $input.first().json.location || \"\",\n  $input.first().json.src_user || \"\",\n  $input.first().json.dst_user || \"\",\n  $input.first().json.command || \"\"\n].join(\"|\");\n\nreturn [{\n  json: {\n    ...$json,\n    fingerprint\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -720,
+        48
+      ],
+      "id": "4788ffde-aedd-485b-a3cf-c7ed94460e6d",
+      "name": "Build Alert Fingerprint"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "vUVq9r9758W3UceW",
+          "mode": "list",
+          "cachedResultName": "aler_cache",
+          "cachedResultUrl": "/projects/aQ0o4EGdhMMhDCxE/datatables/vUVq9r9758W3UceW"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "fingerprint",
+              "keyValue": "={{ $json.hash_of_fingerprint }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -368,
+        80
+      ],
+      "id": "94f94a68-133e-47db-b782-5665b2bff64f",
+      "name": "Lookup Alert in Cache",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "vUVq9r9758W3UceW",
+          "mode": "list",
+          "cachedResultName": "aler_cache",
+          "cachedResultUrl": "/projects/aQ0o4EGdhMMhDCxE/datatables/vUVq9r9758W3UceW"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "fingerprint",
+              "keyValue": "={{ $('Hash Fingerprint (SHA256)').item.json.hash_of_fingerprint }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "count": "={{ $json.count + 1 }}",
+            "last_seen": "={{ $now }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fingerprint",
+              "displayName": "fingerprint",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "count",
+              "displayName": "count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "first_seen",
+              "displayName": "first_seen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "last_seen",
+              "displayName": "last_seen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "376ac754-b103-4d8e-af66-f2d31bb65ddf",
+      "name": "Update Duplicate Alert Count"
+    },
+    {
+      "parameters": {
+        "jsCode": "function safeCall(fn) {\n  try {\n    return fn();\n  } catch (e) {\n    return null;\n  }\n}\n\nfunction clip(str, max = 20000) {\n  if (typeof str !== 'string') return str;\n  return str.length > max ? str.slice(0, max) + '…[truncated]' : str;\n}\n\nconst alert = safeCall(() => $('Normalize Alert Fields').first().json) || {};        // raw Wazuh alert fields\nconst occurrence = safeCall(() => $('Merge Cache Results').first().json) || {}; \nconst criticalityRow = safeCall(() => $('Lookup Asset Criticality').first().json) || {};   // asset_criticality table\nconst ipEnrichment    = safeCall(() => $('Score IP Reputation (AbuseIPDB+VT)').first().json)\n                      || safeCall(() => $('Default IP Enrichment (No IP)').first().json) || {}; // AbuseIPDB / VT-IP\nconst fileEnrichment  = safeCall(() => $('Score VirusTotal File Result').first().json)\n                      || safeCall(() => $('Default File Enrichment (No Hash)').first().json) || {}; // VT-file\n\nlet score = 0;\nconst reasons = [];\n\n// --- Asset criticality ---\nconst criticality = (criticalityRow.criticality || 'low').toString().toLowerCase();\nif (criticality === 'critical' || criticality === 'high') { score += 20; reasons.push('Critical/high-criticality asset'); }\nelse if (criticality === 'medium') { score += 10; reasons.push('Medium-criticality asset'); }\n\n// --- AbuseIPDB ---\nconst abuseScore = Number(ipEnrichment.abuse_ipdb_score ?? 0);\nif (abuseScore > 80) { score += 40; reasons.push(`High AbuseIPDB confidence (${abuseScore})`); }\nelse if (abuseScore > 50) { score += 25; reasons.push(`Moderate AbuseIPDB confidence (${abuseScore})`); }\nelse if (abuseScore > 20) { score += 10; reasons.push(`Low AbuseIPDB confidence (${abuseScore})`); }\n\n// --- VirusTotal IP (malicious vote count) ---\nconst vtIpMalicious = Number(ipEnrichment.virus_total_score ?? 0);\nif (vtIpMalicious > 0) {\n  score += Math.min(30, vtIpMalicious * 5);\n  reasons.push(`VirusTotal IP: ${vtIpMalicious} malicious votes`);\n}\n\n// --- VirusTotal file hash (pre-scored 0-90 upstream) ---\nconst vtFileScore = Number(fileEnrichment.total_score ?? 0);\nif (vtFileScore > 0) {\n  score += Math.min(50, Math.round(vtFileScore * 0.55));\n  reasons.push(`VirusTotal file risk: ${fileEnrichment.risk_level || 'N/A'} (raw ${vtFileScore})`);\n}\n\n// --- Command pattern matching ---\nconst suspiciousPatterns = [\n  /curl.*\\|\\s*bash/i, /wget.*\\|\\s*sh/i, /base64\\s+-d/i, /-EncodedCommand/i,\n  /chmod\\s+\\+x\\s+\\/tmp/i, /nc\\s+-e/i, /\\/dev\\/tcp\\//i, /useradd.*-u\\s*0/i,\n  /ExecutionPolicy\\s+Bypass/i\n];\nconst rawCommand = (alert.command && alert.command !== 'N/A') ? alert.command : (alert.win_command_line || 'N/A');\nconst command = clip(rawCommand);\nconst commandMatched = command !== 'N/A' && suspiciousPatterns.some(p => p.test(command));\nif (commandMatched) { score += 25; reasons.push('Command matches known attack pattern'); }\n\n// --- Wazuh rule level (native severity) ---\nconst ruleLevel = Number(alert.rule_level ?? 0);\nlet severity_flag = 'Informational';\nif (ruleLevel >= 12) { score += 40; severity_flag = 'Critical'; }\nelse if (ruleLevel >= 9) { score += 25; severity_flag = 'High'; }\nelse if (ruleLevel >= 6) { score += 10; severity_flag = 'Medium'; }\nif (ruleLevel > 0) reasons.push(`Wazuh rule level: ${ruleLevel} (${severity_flag})`);\n\n// --- Windows / Sysmon event fields ---\n// winEventIdFlag still scores only the high-risk *Security* event IDs below.\n// Everything else here is raw pass-through so the AI sees whatever Windows/\n// Sysmon data is available (process creation, file create, etc.), not just\n// alerts that happen to match that specific list.\nconst winEventId = alert.win_event_id && alert.win_event_id !== 'N/A' ? alert.win_event_id.toString() : null;\nconst highRiskEventIds = ['4688', '1102', '4720', '4732', '4672', '7045', '4698'];\nconst winEventIdFlag = !!(winEventId && highRiskEventIds.includes(winEventId));\nif (winEventIdFlag) { score += 20; reasons.push(`High-risk Windows Event ID: ${winEventId}`); }\n\nconst winProvider       = alert.win_provider ?? 'N/A';\nconst winComputer       = alert.win_computer ?? 'N/A';\nconst winProcessId      = alert.win_process_id ?? 'N/A';\nconst winImage          = alert.win_image ?? 'N/A';\nconst winParentImage    = alert.win_parent_image ?? 'N/A';\nconst winTargetFilename = alert.win_target_filename ?? 'N/A';\nconst winRuleName       = alert.win_rule_name ?? 'N/A';\nconst winUser            = alert.win_user ?? 'N/A';\n\nconst winParts = [\n  winEventId ? `EventID ${winEventId}` : null,\n  winProvider !== 'N/A' ? `Provider ${winProvider}` : null,\n  winImage !== 'N/A' ? `Image ${winImage}` : null,\n  winParentImage !== 'N/A' ? `ParentImage ${winParentImage}` : null,\n  winTargetFilename !== 'N/A' ? `TargetFile ${winTargetFilename}` : null,\n  winRuleName !== 'N/A' ? `Rule ${winRuleName}` : null,\n  winUser !== 'N/A' ? `WinUser ${winUser}` : null\n].filter(Boolean);\nconst winSummaryLine = winParts.length ? `Windows: ${winParts.join(', ')}` : null;\n\n// --- MITRE ATT&CK: raw pass-through for the AI, no scoring/match comparison ---\nconst mitreId = alert.mitre_id ?? 'N/A';\nconst mitreTactic = alert.mitre_tactic ?? 'N/A';\nconst mitreTechnique = alert.mitre_technique ?? 'N/A';\n\n// --- Occurrence / repetition ---\nconst occurrenceCount = Number(occurrence.count ?? 1);\nconst firstSeen = occurrence.first_seen ?? $now.toISO();\nconst lastSeen = occurrence.last_seen ?? $now.toISO();\nif (occurrenceCount > 5) { score += 15; reasons.push(`High repetition: ${occurrenceCount} occurrences`); }\n\n// --- Cap + verdict band ---\nscore = Math.min(100, score);\nlet verdict_band;\nif (score >= 81) verdict_band = 'Critical';\nelse if (score >= 51) verdict_band = 'Likely True Positive';\nelse if (score >= 21) verdict_band = 'Suspicious - Needs Review';\nelse verdict_band = 'Likely False Positive';\n\n// --- Summary for the AI prompt ---\nconst summary = [\n  `Alert: ${alert.rule_description || 'N/A'} (Rule ${alert.rule_id || 'N/A'}, Level ${ruleLevel})`,\n  `Host: ${alert.agent_name || 'N/A'} (${criticality} criticality)`,\n  alert.src_ip && alert.src_ip !== 'N/A' ? `Source IP: ${alert.src_ip}` : null,\n  alert.src_user && alert.src_user !== 'N/A' ? `User: ${alert.src_user}` : null,\n  command !== 'N/A' ? `Command: ${command}` : null,\n  alert.sha256_after && alert.sha256_after !== 'N/A' ? `File Hash: ${alert.sha256_after}` : null,\n  mitreTactic !== 'N/A' ? `MITRE: ${mitreTactic} - ${mitreTechnique}` : null,\n  winSummaryLine,\n  `Score: ${score} (${verdict_band})`,\n  `Reasons: ${reasons.join('; ')}`\n].filter(Boolean).join(' | ');\n\n// \"Run Once for All Items\" mode requires returning an ARRAY of items.\nreturn [{\n  json: {\n    ...alert,\n    criticality,\n    asset_notes: criticalityRow.notes ?? 'N/A',\n\n    abuse_ipdb_score: abuseScore,\n    vt_ip_malicious: vtIpMalicious,\n    vt_file_score: vtFileScore,\n    vt_file_risk_level: fileEnrichment.risk_level ?? 'N/A',\n    domain: ipEnrichment.domain ?? 'N/A',\n\n    command_matched_pattern: commandMatched,\n    mitre_id: mitreId,\n    mitre_tactic: mitreTactic,\n    mitre_technique: mitreTechnique,\n\n    win_event_id: winEventId ?? 'N/A',\n    win_event_id_flag: winEventIdFlag,\n    win_provider: winProvider,\n    win_computer: winComputer,\n    win_process_id: winProcessId,\n    win_image: winImage,\n    win_parent_image: winParentImage,\n    win_target_filename: winTargetFilename,\n    win_rule_name: winRuleName,\n    win_user: winUser,\n    wazuh_severity_flag: severity_flag,\n\n    occurrence_count: occurrenceCount,\n    first_seen: firstSeen,\n    last_seen: lastSeen,\n\n    threat_score: score,\n    verdict_band,\n    score_reasons: reasons.join('; '),\n    summary\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        464
+      ],
+      "id": "61e9ffdd-5404-4635-bd4a-16279d2dbc93",
+      "name": "Calculate Threat Score"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "C9qjQLbtslrLoQfW",
+          "mode": "list",
+          "cachedResultName": "asset_criticality",
+          "cachedResultUrl": "/projects/aQ0o4EGdhMMhDCxE/datatables/C9qjQLbtslrLoQfW"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "agent_id",
+              "keyValue": "={{ $('Normalize Alert Fields').item.json.agent_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        848,
+        176
+      ],
+      "id": "2e6bf0b4-fc2f-4b06-9a8e-43a113dcdffd",
+      "name": "Lookup Asset Criticality"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ddd2a34c-8b25-4a66-b9df-1559dad225a3",
+              "leftValue": "={{ $('Normalize Alert Fields').item.json.src_ip }}",
+              "rightValue": "N/A",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1312,
+        448
+      ],
+      "id": "642f466a-8d0a-4018-bff3-1791f300d41f",
+      "name": "Has Source IP?"
+    },
+    {
+      "parameters": {
+        "url": "https://api.abuseipdb.com/api/v2/check",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ipAddress",
+              "value": "=8.8.8.8"
+            },
+            {
+              "name": "maxAgeInDays",
+              "value": "90"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "061672127cb4e23da0c4c04b7f031b199af8bbc11a20b95014ee9a98cebb6fe634bbd7faf51e1737"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1264,
+        704
+      ],
+      "id": "418b12fd-51d8-48e7-aae4-0a017f2b6c7c",
+      "name": "Check AbuseIPDB Reputation",
+      "executeOnce": false,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ced23d02-677e-40c3-b35b-23602de08b1e",
+                    "leftValue": "={{ $json.last_seen }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "dateTime",
+                      "operation": "empty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "New"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "c15b19fa-d5f7-4032-a045-5d23ec386a29",
+                    "leftValue": "={{ $json.last_seen != null && $now.diff(DateTime.fromISO($json.last_seen), 'minutes').minutes < 5 }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Duplicate"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "00d2b471-fc08-4802-a3c4-99416a9d71a8",
+                    "leftValue": "={{ $json.last_seen != null && $now.diff(DateTime.fromISO($json.last_seen), 'minutes').minutes >= 5 }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Expired"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -208,
+        144
+      ],
+      "id": "eb758bd7-939f-4dde-98a9-557d4f352008",
+      "name": "Route New-Duplicate-Expired"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "vUVq9r9758W3UceW",
+          "mode": "list",
+          "cachedResultName": "aler_cache",
+          "cachedResultUrl": "/projects/aQ0o4EGdhMMhDCxE/datatables/vUVq9r9758W3UceW"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "fingerprint",
+              "keyValue": "={{ $('Hash Fingerprint (SHA256)').item.json.hash_of_fingerprint }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "count": 1,
+            "first_seen": "={{ $now }}",
+            "last_seen": "={{ $now }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fingerprint",
+              "displayName": "fingerprint",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "count",
+              "displayName": "count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "first_seen",
+              "displayName": "first_seen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_seen",
+              "displayName": "last_seen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        256,
+        240
+      ],
+      "id": "c0685c4d-ae00-447e-9c25-f07b40a0b6fd",
+      "name": "Reset Expired Cache Entry"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "vUVq9r9758W3UceW",
+          "mode": "list",
+          "cachedResultName": "aler_cache",
+          "cachedResultUrl": "/projects/aQ0o4EGdhMMhDCxE/datatables/vUVq9r9758W3UceW"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fingerprint": "={{ $('Hash Fingerprint (SHA256)').item.json.hash_of_fingerprint }}",
+            "summary": "={{ $('Hash Fingerprint (SHA256)').item.json.rule_description }}",
+            "count": 1,
+            "first_seen": "={{ $now }}",
+            "last_seen": "={{ $now }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fingerprint",
+              "displayName": "fingerprint",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "count",
+              "displayName": "count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "first_seen",
+              "displayName": "first_seen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_seen",
+              "displayName": "last_seen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        80
+      ],
+      "id": "0576ed8b-d997-4d61-9ac0-d5590d1deb11",
+      "name": "Insert New Cache Entry"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        656,
+        176
+      ],
+      "id": "e2bcd4ce-b127-45f6-ab35-9d77d7f6f579",
+      "name": "Merge Cache Results"
+    },
+    {
+      "parameters": {
+        "curlImport": "",
+        "httpVariantWarning": "",
+        "method": "GET",
+        "url": "=https://www.virustotal.com/api/v3/files/6c743c890151d0719150246382b5e0158e8abc4a29dd4b2f049ce7d313b1a330",
+        "": "",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "virusTotalApi",
+        "provideSslCertificates": false,
+        "sendQuery": false,
+        "sendHeaders": false,
+        "sendBody": false,
+        "options": {},
+        "infoMessage": ""
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -400,
+        416
+      ],
+      "id": "a8aed603-7409-4948-9ad5-e03c457231c2",
+      "name": "Check VirusTotal File Hash",
+      "extendsCredential": "virusTotalApi",
+      "alwaysOutputData": true,
+      "credentials": {
+        "virusTotalApi": {
+          "id": "0w9qows7AMDXoABb",
+          "name": "VirusTotal account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Rule: {{ $json.rule_description }} (ID: {{ $json.rule_id }}, \nAlert Timestamp: {{ $json.timestamp }}\nLevel: {{ $json.rule_level }})\nAgent: {{ $json.agent_name }} ({{ $json.agent_id }}) - Criticality: {{ $json.criticality }}\nSource IP: {{ $json.src_ip }}\nDestination IP: {{ $json.dst_ip }}\nSource User: {{ $json.src_user }}\nDestination User: {{ $json.dst_user }}\nCommand: {{ $json.command }}\nFile Path: {{ $json.file_path }}\nFile Hash (SHA256): {{ $json.sha256_after }}\n\nAbuseIPDB Confidence: {{ $json.abuse_ipdb_score }}\nVirusTotal IP Malicious Count: {{ $json.vt_ip_malicious }}\nVirusTotal File Malicious Count: {{ $json.vt_file_score }} ({{ $json.vt_file_risk_level }})\n\nCommand Matched Known Attack Pattern: {{ $json.command_matched_pattern ? 'Yes' : 'No' }}\nWindows Severity: {{ $json.wazuh_severity_flag }}\nWindows Event ID: {{ $json.win_event_id }}{{ $json.win_event_id_flag ? ' (high-risk)' : '' }}\nWindows Provider: {{ $json.win_provider }}\nWindows Computer: {{ $json.win_computer }}\nProcess Image: {{ $json.win_image }}\nParent Image: {{ $json.win_parent_image }}\nTarget Filename: {{ $json.win_target_filename }}\nSysmon Rule: {{ $json.win_rule_name }}\nWindows User: {{ $json.win_user }}\nMITRE: {{ $json.mitre_tactic }} ({{ $json.mitre_id }} - {{ $json.mitre_technique }})\n\nOccurrence Count: {{ $json.occurrence_count }}\nFirst Seen: {{ $json.first_seen }}\nLast Seen: {{ $json.last_seen }}\n\nThreat Score: {{ $json.threat_score }} ({{ $json.verdict_band }})\nScore Reasons: {{ $json.score_reasons }}\n\nFull Log:\n{{ $json.full_log }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a SOC L1 analyst assistant. You receive a security alert with an automated threat score, MITRE mapping, and enrichment data (AbuseIPDB, VirusTotal, Windows/Sysmon).\n\nAnalyze it and return ONLY these fields, using only evidence given — never invent details. If evidence is thin, lower confidence and prefer \"Needs Human Review\".\n\n- verdict: \"True Positive\" | \"False Positive\" | \"Needs Human Review\"\n- confidence: \"High\" | \"Medium\" | \"Low\"\n- justification: cite specific evidence (score, IPs, hashes, patterns)\n- attack_summary: one sentence, usable as a ticket title\n- suggested_action: ONE concrete immediate action\n- search_queries: 1-2 concrete analyst queries (only if verdict is True Positive or Needs Human Review, else [])\n- affected_asset: the agent/host name\n- indicators_of_compromise: { ip, user, file_hash, command } — \"N/A\" for any not applicable\n- recommended_severity: \"P1\" | \"P2\" | \"P3\" | \"P4\"\n- jira_ticket_required: true only if verdict is \"True Positive\", OR (\"Needs Human Review\" AND recommended_severity is P1/P2)\n- mitre_tactic, mitre_technique: copy from the alert's MITRE fields (\"N/A\" if not applicable)\n- rule_description, rule_level: copy from the alert's rule fields\n- log_source: the specific Wazuh log source this alert came from (e.g. \"Windows Sysmon EventID 1 - Process Creation\", \"Linux auditd - sudo command execution\", \"SSH authentication log\"), inferred from decoder_name/win_event_id/full_log.\n- investigation_window_start / investigation_window_end: ISO8601 timestamps, computed as 30 minutes before and 30 minutes after the alert's Timestamp field. Widen to 2 hours before/after if mitre_tactic suggests Lateral Movement, Persistence, or Exfiltration.\n- search_queries: 1-2 FULLY SELF-CONTAINED Wazuh/OpenSearch DSL query strings the analyst can paste directly into the Wazuh Indexer/Kibana search bar. Each query MUST include: the relevant field filter (agent.name, data.srcip, data.win.eventdata.image, etc.), and a time range clause using investigation_window_start/investigation_window_end. Never output a vague/partial query. Only populate if verdict is \"True Positive\" or \"Needs Human Review\", else [].\nexample:agent.name:\"WIN-SRV01\" AND data.win.eventdata.image:\"*powershell.exe\" AND timestamp:[2026-07-11T14:02:07.000Z TO 2026-07-11T15:02:07.000Z]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        560,
+        416
+      ],
+      "id": "8a4fc48b-2119-4d00-9ee9-e2c8fdb6f50f",
+      "name": "AI SOC Triage Agent"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        560,
+        752
+      ],
+      "id": "728db7cf-f0e0-4e2f-8549-745240b9ac58",
+      "name": "Groq LLM Model",
+      "credentials": {
+        "groqApi": {
+          "id": "L6wvgm2znhp9SZt5",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"verdict\": \"True Positive\",\n  \"confidence\": \"High\",\n  \"justification\": \"The source IP has a high AbuseIPDB confidence score and matches a known attack pattern.\",\n  \"attack_summary\": \"Brute-force SSH login attempt detected from external IP\",\n  \"suggested_action\": \"Block the source IP at the firewall and review authentication logs for successful logins from the same range.\",\n  \"log_source\": \"Windows Sysmon EventID 1 - Process Creation\",\n  \"investigation_window_start\": \"2026-07-11T13:32:07.000Z\",\n  \"investigation_window_end\": \"2026-07-11T14:32:07.000Z\",\n  \"search_queries\": [\n  \"agent.name:\\\"webserver01\\\" AND data.srcip:\\\"203.0.113.50\\\" AND timestamp:[2026-07-11T13:32:07.000Z TO 2026-07-11T14:32:07.000Z]\"\n  ],\n  \"affected_asset\": \"webserver01\",\n  \"indicators_of_compromise\": {\n    \"ip\": \"203.0.113.50\",\n    \"user\": \"admin\",\n    \"file_hash\": \"hash of the file\",\n    \"command\": \"command made during the attack\"\n  },\n  \"recommended_severity\": \"P2\",\n  \"jira_ticket_required\": true,\n  \"mitre_tactic\": \"Credential Access\",\n  \"mitre_technique\": \"Brute Force\",\n  \"rule_description\": \"Multiple failed SSH login attempts\",\n  \"rule_level\": \"10\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        752,
+        736
+      ],
+      "id": "7753431a-2b3b-408c-9ff9-2c1aea36ca39",
+      "name": "Parse AI Verdict Output"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"abuse_ipdb_score\": {{ $('Check AbuseIPDB Reputation').first()?.json?.data?.abuseConfidenceScore ?? 0 }},\n  \"virus_total_score\": {{ $json?.data?.attributes?.total_votes?.malicious ?? 0 }},\n  \"domain\": {{ JSON.stringify($('Check AbuseIPDB Reputation').first()?.json?.data?.domain ?? \"\") }}\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -912,
+        784
+      ],
+      "id": "baafbbc5-9f8f-4461-a687-23579ca2acb0",
+      "name": "Score IP Reputation (AbuseIPDB+VT)"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.virustotal.com/api/v3/ip_addresses/8.8.8.8",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-apikey",
+              "value": "ddd485414560d9873f1485e9de395cde9411ab8acf9e5c39f675a1245d6b3021"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1072,
+        512
+      ],
+      "id": "c5008ee0-f6e2-4f25-9826-ab6d8caacafb",
+      "name": "Check VirusTotal IP Reputation"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "56315484-aa33-4a41-83ff-868ace186854",
+              "leftValue": "={{ $('Normalize Alert Fields').item.json.sha256_after }}",
+              "rightValue": "N/A",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -688,
+        480
+      ],
+      "id": "26d9e605-b496-44f4-b0b9-c48356c63f99",
+      "name": "Has File Hash?"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"sandbox_score\": \"{{ Object.values($json.data.attributes.sandbox_verdicts || {}).some(v => v.category === 'malicious') ? 15 : 0 }}\",\n  \"reputation_score\": \"{{ $json.data.attributes.reputation <= -50 ? 10 : ($json.data.attributes.reputation < 0 ? 5 : 0) }}\",\n  \"total_score\": \"{{ Math.round(($json.data.attributes.last_analysis_stats.malicious / ($json.data.attributes.last_analysis_stats.malicious + $json.data.attributes.last_analysis_stats.suspicious + $json.data.attributes.last_analysis_stats.undetected + $json.data.attributes.last_analysis_stats.harmless)) * 50) + (Object.values($json.data.attributes.sandbox_verdicts || {}).some(v => v.category === 'malicious') ? 15 : 0) + (($json.data.attributes.sigma_analysis_stats?.critical > 0 || $json.data.attributes.sigma_analysis_stats?.high > 0) ? 15 : ($json.data.attributes.sigma_analysis_stats?.medium > 0 ? 5 : 0)) + ($json.data.attributes.crowdsourced_ids_stats?.high > 0 ? 10 : ($json.data.attributes.crowdsourced_ids_stats?.medium > 0 ? 5 : 0)) + ($json.data.attributes.reputation <= -50 ? 10 : ($json.data.attributes.reputation < 0 ? 5 : 0)) }}\",\n  \"risk_level\": \"{{ $json.total_score >= 80 ? 'Critical' : $json.total_score >= 60 ? 'High' : $json.total_score >= 40 ? 'Medium' : $json.total_score >= 20 ? 'Low' : 'Minimal' }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -192,
+        464
+      ],
+      "id": "ddaa44de-6fad-49e7-a2f1-76fe8e523548",
+      "name": "Score VirusTotal File Result"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"abuse_ipdb_score\":0,\n  \"virus_total_score\":0,\n  \"domain\":\"N/A\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -512,
+        864
+      ],
+      "id": "235bcaf5-1253-4586-bb44-53e9683973c9",
+      "name": "Default IP Enrichment (No IP)"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"sandbox_score\":0,\n  \"reputation_score\": 0,\n  \"total_score\":0,\n  \"risk_level\": \"N/A\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -384,
+        576
+      ],
+      "id": "2b7206b2-27f1-4d77-9b6d-1890e6790b75",
+      "name": "Default File Enrichment (No Hash)"
+    },
+    {
+      "parameters": {
+        "numberInputs": 5
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        48,
+        544
+      ],
+      "id": "c3b99b94-d1f1-444b-a00f-8f247d48fe19",
+      "name": "Combine Enrichment Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n \nreturn items.map((entry) => {\n  const item = entry.json || {};\n  const total_score = Number(item.total_score ?? 0);\n \n  let risk_level = 'Minimal';\n  if (total_score >= 80) risk_level = 'Critical';\n  else if (total_score >= 60) risk_level = 'High';\n  else if (total_score >= 40) risk_level = 'Medium';\n  else if (total_score >= 20) risk_level = 'Low';\n \n  return {\n    json: {\n      agent_id: item.agent_id ?? '',\n      agent_name: item.agent_name ?? '',\n      criticality: item.criticality ?? 'Unknown',\n      notes: item.notes ?? '',\n      id: Number(item.id ?? 0),\n \n      sandbox_score: Number(item.sandbox_score ?? 0),\n      reputation_score: Number(item.reputation_score ?? 0),\n      total_score,\n      risk_level,\n \n      abuse_ipdb_score: Number(item.abuse_ipdb_score ?? 0),\n      virus_total_score: Number(item.virus_total_score ?? 0),\n      domain: item.domain ?? 'N/A'\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        704
+      ],
+      "id": "264357c1-f592-40c5-adaf-749fef255581",
+      "name": "Normalize Enrichment Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f98711d8-b3f1-438b-b3e2-e241688cb19f",
+              "leftValue": "={{ $('AI SOC Triage Agent').item.json.output.jira_ticket_required }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1216,
+        224
+      ],
+      "id": "f09bf82c-582c-4ffc-92cf-3256011af044",
+      "name": "Jira Ticket Required?"
+    },
+    {
+      "parameters": {
+        "project": {
+          "__rl": true,
+          "value": "10001",
+          "mode": "list",
+          "cachedResultName": "SOC_team"
+        },
+        "issueType": {
+          "__rl": true,
+          "value": "10006",
+          "mode": "list",
+          "cachedResultName": "Task"
+        },
+        "summary": "={{ $('AI SOC Triage Agent').item.json.output.attack_summary }}",
+        "additionalFields": {
+          "description": "={{ \n\"h2. Alert Details\\n\" +\n\"*Rule:* \" + $('AI SOC Triage Agent').item.json.output.rule_description + \" (Level \" + $('AI SOC Triage Agent').item.json.output.rule_level + \")\\n\" +\n\"*Asset:* \" + $('AI SOC Triage Agent').item.json.output.affected_asset + \"\\n\" +\n\"*MITRE:* \" + $('AI SOC Triage Agent').item.json.output.mitre_tactic + \" - \" + $('AI SOC Triage Agent').item.json.output.mitre_technique + \"\\n\\n\" +\n\"h2. Where to Look\\n\" +\n\"*Log Source:* \" + $('AI SOC Triage Agent').item.json.output.log_source + \"\\n\" +\n\"*Time Window:* \" + $('AI SOC Triage Agent').item.json.output.investigation_window_start + \" to \" + $('AI SOC Triage Agent').item.json.output.investigation_window_end + \"\\n\\n\" +\n\"h2. Justification\\n\" + $('AI SOC Triage Agent').item.json.output.justification + \"\\n\\n\" +\n\"h2. Indicators of Compromise\\n\" +\n\"* IP: \" + $('AI SOC Triage Agent').item.json.output.indicators_of_compromise.ip + \"\\n\" +\n\"* User: \" + $('AI SOC Triage Agent').item.json.output.indicators_of_compromise.user + \"\\n\" +\n\"* File Hash: \" + $('AI SOC Triage Agent').item.json.output.indicators_of_compromise.file_hash + \"\\n\" +\n\"* Command: \" + $('AI SOC Triage Agent').item.json.output.indicators_of_compromise.command + \"\\n\\n\" +\n\"h2. Suggested Action\\n\" + $('AI SOC Triage Agent').item.json.output.suggested_action + \"\\n\\n\" +\n\"h2. Search Queries\\n\" + $('AI SOC Triage Agent').item.json.output.search_queries.map(q => \"* \" + q).join(\"\\n\")\n}}",
+          "priority": {
+            "__rl": true,
+            "value": "={{ ({P1: '1', P2: '2', P3: '3', P4: '4'})[$('AI SOC Triage Agent').item.json.output.recommended_severity] }}",
+            "mode": "id"
+          }
+        }
+      },
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        320
+      ],
+      "id": "fb40d7b1-484e-4a36-8e58-31a279968dcb",
+      "name": "Create Jira SOC Ticket",
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "EQde8OwTmxK5k0uI",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0BFZRKPK8F",
+          "mode": "list",
+          "cachedResultName": "soc-ticket"
+        },
+        "text": "={{ $json.output.attack_summary }}\n\nVerdict: {{ $json.output.verdict }} ({{ $json.output.confidence }} confidence) | Severity: {{ $json.output.recommended_severity }}\n\nRule: {{ $json.output.rule_description }} (Level {{ $json.output.rule_level }})\nAsset: {{ $json.output.affected_asset }}\nMITRE: {{ $json.output.mitre_tactic }} - {{ $json.output.mitre_technique }}\n\n*Where to Look*\nLog Source: {{ $json.output.log_source }}\nTime Window: {{ $json.output.investigation_window_start }} to {{ $json.output.investigation_window_end }}\n\n*Justification*\n{{ $json.output.justification }}\n\n*IOCs*\nIP: {{ $json.output.indicators_of_compromise.ip }}\nUser: {{ $json.output.indicators_of_compromise.user }}\nHash: {{ $json.output.indicators_of_compromise.file_hash }}\nCommand: {{ $json.output.indicators_of_compromise.command }}\n\n*Suggested Action*\n{{ $json.output.suggested_action }}\n\n*Search Queries*\n{{ $json.output.search_queries.join('\\n') }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [
+        1040,
+        320
+      ],
+      "id": "412786be-441e-4301-b0ca-ca150e80876d",
+      "name": "Post Alert to Slack",
+      "webhookId": "15c584d2-47e0-462c-a827-b3e790d9107c",
+      "credentials": {
+        "slackApi": {
+          "id": "MNbbKXyijUzPnoIJ",
+          "name": "Slack account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.verdict }}",
+                    "rightValue": "True Positive",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "859b187d-9966-49da-a4af-d0b845977ea8"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "True Positive"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ee156824-e489-44f0-9f52-7bdba45b80e8",
+                    "leftValue": "={{ $json.output.verdict }}",
+                    "rightValue": "Needs Human Review",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Human review"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        848,
+        592
+      ],
+      "id": "d97d4df7-13a1-4eb0-b3a0-d5601758f4ea",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0BG859ELVD",
+          "mode": "list",
+          "cachedResultName": "need-to-review-log"
+        },
+        "text": "={{ $json.output.attack_summary }}\n\nVerdict: {{ $json.output.verdict }} ({{ $json.output.confidence }} confidence) | Severity: {{ $json.output.recommended_severity }}\n\nRule: {{ $json.output.rule_description }} (Level {{ $json.output.rule_level }})\nAsset: {{ $json.output.affected_asset }}\nMITRE: {{ $json.output.mitre_tactic }} - {{ $json.output.mitre_technique }}\n\n*Where to Look*\nLog Source: {{ $json.output.log_source }}\nTime Window: {{ $json.output.investigation_window_start }} to {{ $json.output.investigation_window_end }}\n\n*Justification*\n{{ $json.output.justification }}\n\n*IOCs*\nIP: {{ $json.output.indicators_of_compromise.ip }}\nUser: {{ $json.output.indicators_of_compromise.user }}\nHash: {{ $json.output.indicators_of_compromise.file_hash }}\nCommand: {{ $json.output.indicators_of_compromise.command }}\n\n*Suggested Action*\n{{ $json.output.suggested_action }}\n\n*Search Queries*\n{{ $json.output.search_queries.join('\\n') }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [
+        1072,
+        688
+      ],
+      "id": "a2a9e874-c676-44b8-ab1f-3c2ecff3f9a4",
+      "name": "Human Review Logs",
+      "webhookId": "eceff21a-b80e-47e2-a383-bd6fa25beee3",
+      "credentials": {
+        "slackApi": {
+          "id": "MNbbKXyijUzPnoIJ",
+          "name": "Slack account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Wazuh Alert Webhook": [
+      {
+        "json": {
+          "headers": {
+            "accept-encoding": "identity",
+            "content-length": "4108",
+            "host": "192.168.31.163:5678",
+            "user-agent": "Python-urllib/3.10",
+            "content-type": "application/json",
+            "connection": "close"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "timestamp": "2026-07-12T21:40:44.358+0530",
+            "rule": {
+              "level": 12,
+              "description": "Powershell.exe spawned a powershell process which executed a base64 encoded command",
+              "id": "92057",
+              "mitre": {
+                "id": [
+                  "T1059.001"
+                ],
+                "tactic": [
+                  "Execution"
+                ],
+                "technique": [
+                  "PowerShell"
+                ]
+              },
+              "firedtimes": 1,
+              "mail": true,
+              "groups": [
+                "sysmon",
+                "sysmon_eid1_detections",
+                "windows"
+              ]
+            },
+            "agent": {
+              "id": "002",
+              "name": "DESKTOP-MK7I4VP",
+              "ip": "192.168.177.128"
+            },
+            "manager": {
+              "name": "sec"
+            },
+            "id": "1783872644.2041419",
+            "decoder": {
+              "name": "windows_eventchannel"
+            },
+            "data": {
+              "win": {
+                "system": {
+                  "providerName": "Microsoft-Windows-Sysmon",
+                  "providerGuid": "{5770385f-c22a-43e0-bf4c-06f5698ffbd9}",
+                  "eventID": "1",
+                  "version": "5",
+                  "level": "4",
+                  "task": "1",
+                  "opcode": "0",
+                  "keywords": "0x8000000000000000",
+                  "systemTime": "2026-07-12T16:10:43.0324474Z",
+                  "eventRecordID": "68083",
+                  "processID": "2776",
+                  "threadID": "2932",
+                  "channel": "Microsoft-Windows-Sysmon/Operational",
+                  "computer": "DESKTOP-MK7I4VP",
+                  "severityValue": "INFORMATION",
+                  "message": "\"Process Create:\r\nRuleName: technique_id=T1059.003,technique_name=Windows Command Shell\r\nUtcTime: 2026-07-12 16:10:43.024\r\nProcessGuid: {0461f8a6-bc83-6a53-4704-000000002000}\r\nProcessId: 872\r\nImage: C:\\Windows\\System32\\cmd.exe\r\nFileVersion: 10.0.19041.4355 (WinBuild.160101.0800)\r\nDescription: Windows Command Processor\r\nProduct: Microsoft® Windows® Operating System\r\nCompany: Microsoft Corporation\r\nOriginalFileName: Cmd.Exe\r\nCommandLine: \"cmd.exe\" /c powershell.exe -e  JgAgACgAZwBjAG0AIAAoACcAaQBlAHsAMAB9ACcAIAAtAGYAIAAnAHgAJwApACkAIAAoACIAVwByACIAKwAiAGkAdAAiACsAIgBlAC0ASAAiACsAIgBvAHMAdAAgACcASAAiACsAIgBlAGwAIgArACIAbABvACwAIABmAHIAIgArACIAbwBtACAAUAAiACsAIgBvAHcAIgArACIAZQByAFMAIgArACIAaAAiACsAIgBlAGwAbAAhACcAIgApAA==\r\nCurrentDirectory: C:\\Users\\fazal\\AppData\\Local\\Temp\\\r\nUser: DESKTOP-MK7I4VP\\fazal\r\nLogonGuid: {0461f8a6-8c5b-6a53-9044-1d0000000000}\r\nLogonId: 0x1D4490\r\nTerminalSessionId: 1\r\nIntegrityLevel: High\r\nHashes: SHA1=DF79C86FDD11B9CCB89148458E509F879C72566C,MD5=2B40C98ED0F7A1D3B091A3E8353132DC,SHA256=BADF4752413CB0CBDC03FB95820CA167F0CDC63B597CCDB5EF43111180E088B0,IMPHASH=272245E2988E1E430500B852C4FB5E18\r\nParentProcessGuid: {0461f8a6-bba3-6a53-1104-000000002000}\r\nParentProcessId: 4860\r\nParentImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nParentCommandLine: \"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" \r\nParentUser: DESKTOP-MK7I4VP\\fazal\""
+                },
+                "eventdata": {
+                  "ruleName": "technique_id=T1059.003,technique_name=Windows Command Shell",
+                  "utcTime": "2026-07-12 16:10:43.024",
+                  "processGuid": "{0461f8a6-bc83-6a53-4704-000000002000}",
+                  "processId": "872",
+                  "image": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+                  "fileVersion": "10.0.19041.4355 (WinBuild.160101.0800)",
+                  "description": "Windows Command Processor",
+                  "product": "Microsoft® Windows® Operating System",
+                  "company": "Microsoft Corporation",
+                  "originalFileName": "Cmd.Exe",
+                  "commandLine": "\\\"cmd.exe\\\" /c powershell.exe -e  JgAgACgAZwBjAG0AIAAoACcAaQBlAHsAMAB9ACcAIAAtAGYAIAAnAHgAJwApACkAIAAoACIAVwByACIAKwAiAGkAdAAiACsAIgBlAC0ASAAiACsAIgBvAHMAdAAgACcASAAiACsAIgBlAGwAIgArACIAbABvACwAIABmAHIAIgArACIAbwBtACAAUAAiACsAIgBvAHcAIgArACIAZQByAFMAIgArACIAaAAiACsAIgBlAGwAbAAhACcAIgApAA==",
+                  "currentDirectory": "C:\\\\Users\\\\fazal\\\\AppData\\\\Local\\\\Temp\\\\",
+                  "user": "DESKTOP-MK7I4VP\\\\fazal",
+                  "logonGuid": "{0461f8a6-8c5b-6a53-9044-1d0000000000}",
+                  "logonId": "0x1d4490",
+                  "terminalSessionId": "1",
+                  "integrityLevel": "High",
+                  "hashes": "SHA1=DF79C86FDD11B9CCB89148458E509F879C72566C,MD5=2B40C98ED0F7A1D3B091A3E8353132DC,SHA256=BADF4752413CB0CBDC03FB95820CA167F0CDC63B597CCDB5EF43111180E088B0,IMPHASH=272245E2988E1E430500B852C4FB5E18",
+                  "parentProcessGuid": "{0461f8a6-bba3-6a53-1104-000000002000}",
+                  "parentProcessId": "4860",
+                  "parentImage": "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe",
+                  "parentCommandLine": "\\\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\\\"",
+                  "parentUser": "DESKTOP-MK7I4VP\\\\fazal"
+                }
+              }
+            },
+            "location": "EventChannel"
+          },
+          "webhookUrl": "http://localhost:5678/webhook/wazuh-alert",
+          "executionMode": "production"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Wazuh Alert Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Alert Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Alert Fields": {
+      "main": [
+        [
+          {
+            "node": "Build Alert Fingerprint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash Fingerprint (SHA256)": {
+      "main": [
+        [
+          {
+            "node": "Lookup Alert in Cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Alert Fingerprint": {
+      "main": [
+        [
+          {
+            "node": "Hash Fingerprint (SHA256)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Alert in Cache": {
+      "main": [
+        [
+          {
+            "node": "Route New-Duplicate-Expired",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Asset Criticality": {
+      "main": [
+        [
+          {
+            "node": "Combine Enrichment Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has Source IP?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has File Hash?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Source IP?": {
+      "main": [
+        [
+          {
+            "node": "Check AbuseIPDB Reputation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Default IP Enrichment (No IP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check AbuseIPDB Reputation": {
+      "main": [
+        [
+          {
+            "node": "Check VirusTotal IP Reputation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route New-Duplicate-Expired": {
+      "main": [
+        [
+          {
+            "node": "Insert New Cache Entry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Duplicate Alert Count",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reset Expired Cache Entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset Expired Cache Entry": {
+      "main": [
+        [
+          {
+            "node": "Merge Cache Results",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Insert New Cache Entry": {
+      "main": [
+        [
+          {
+            "node": "Merge Cache Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Cache Results": {
+      "main": [
+        [
+          {
+            "node": "Lookup Asset Criticality",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check VirusTotal File Hash": {
+      "main": [
+        [
+          {
+            "node": "Score VirusTotal File Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Threat Score": {
+      "main": [
+        [
+          {
+            "node": "AI SOC Triage Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq LLM Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI SOC Triage Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI SOC Triage Agent": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Verdict Output": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI SOC Triage Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check VirusTotal IP Reputation": {
+      "main": [
+        [
+          {
+            "node": "Score IP Reputation (AbuseIPDB+VT)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has File Hash?": {
+      "main": [
+        [
+          {
+            "node": "Check VirusTotal File Hash",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Default File Enrichment (No Hash)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score VirusTotal File Result": {
+      "main": [
+        [
+          {
+            "node": "Combine Enrichment Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Score IP Reputation (AbuseIPDB+VT)": {
+      "main": [
+        [
+          {
+            "node": "Combine Enrichment Data",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Default File Enrichment (No Hash)": {
+      "main": [
+        [
+          {
+            "node": "Combine Enrichment Data",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Default IP Enrichment (No IP)": {
+      "main": [
+        [
+          {
+            "node": "Combine Enrichment Data",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Combine Enrichment Data": {
+      "main": [
+        [
+          {
+            "node": "Normalize Enrichment Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Enrichment Fields": {
+      "main": [
+        [
+          {
+            "node": "Calculate Threat Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Ticket Required?": {
+      "main": [
+        [
+          {
+            "node": "Create Jira SOC Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Alert to Slack": {
+      "main": [
+        [
+          {
+            "node": "Jira Ticket Required?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Post Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Human Review Logs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "1cf153f6-ab8d-4761-a30a-500078c69b38",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "28100f448c31bc51675c8c74b6578b9e3cf436972ed360337109baf45f2e32a5"
+  },
+  "nodeGroups": [],
+  "id": "BJ1FE05mHFhjeLQP",
+  "tags": []
+}
